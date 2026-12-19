@@ -16,7 +16,7 @@ mkdir -p "$scratch/agent/extensions/pi-permission-system" "$scratch/agent/npm" "
 ln -s "${PI_GUARD_TEST_NODE_MODULES:-${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules}" "$scratch/agent/npm/node_modules"
 yolo=${PI_GUARD_TEST_YOLO:-false}
 case "$yolo" in true|false) ;; *) printf 'Invalid YOLO test mode: %s\n' "$yolo" >&2; exit 2 ;; esac
-printf '{"yoloMode":%s,"permission":{"*":"ask","read":"allow","path":{"*":"allow"},"bash":{"*":"ask","sudo *":"deny"}},"forwardingTimeoutMs":5000}\n' "$yolo" > "$scratch/agent/extensions/pi-permission-system/config.json"
+printf '%s\n' '{"permission":{"*":"ask","read":"allow","path":{"*":"allow"},"bash":{"*":"ask","sudo *":"deny"}},"forwardingTimeoutMs":5000}' > "$scratch/agent/extensions/pi-permission-system/config.json"
 printf '%s\n' '{"packages":[],"extensions":[],"enableInstallTelemetry":false}' > "$scratch/agent/settings.json"
 printf 'Loader test directory: %s\n' "$scratch"
 status=0

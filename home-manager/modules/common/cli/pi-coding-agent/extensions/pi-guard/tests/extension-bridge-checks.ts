@@ -59,15 +59,11 @@ export async function extensionBridgeChecks(input: any) {
       plan("worker", { tools: names, extensions, parentSessionId }).session,
     );
   const rootNode = getPermissionsService(root.sessionId) as any;
-  const config = rootNode.session.configStore;
-  const initialConfig = { ...config.current() };
-  const setMode = (yoloMode: boolean) =>
-    config.save(
-      { ...config.current(), yoloMode },
-      {
-        ui: { setStatus() {}, notify() {} },
-      },
-    );
+  const autoApproval = rootNode.session.authorizerSelection.deps.autoApproval;
+  const setMode = (enabled: boolean) => {
+    if (enabled) autoApproval.enable({ kind: "forwarded" }, "command");
+    else autoApproval.disable({ kind: "forwarded" });
+  };
   let parent: any;
   let child: any;
   try {
@@ -180,17 +176,15 @@ export async function extensionBridgeChecks(input: any) {
     await parent.dispose();
     parent = undefined;
 
-    // Cache YOLO in a child, then turn it off only at the root. Neither the
-    // child's gate nor its serving inbox may use that stale auto-approval.
+    // Give the child local auto-approve scopes, then turn off the root's.
+    // Neither the child's gate nor its serving inbox may use those scopes.
     setMode(true);
     parent = await create();
     session = await prepare(parent);
-    assert.equal(
-      (
-        getPermissionsService(parent.sessionId) as any
-      ).session.configStore.current().yoloMode,
-      true,
-    );
+    const childApproval = (getPermissionsService(parent.sessionId) as any)
+      .session.authorizerSelection.deps.autoApproval;
+    childApproval.enable({ kind: "own" }, "command");
+    childApproval.enable({ kind: "forwarded" }, "command");
     count = controls.prompts.length;
     await dispatch(session, "bridge_touch", {
       destination: join(process.cwd(), "extension-yolo.txt"),
@@ -211,7 +205,7 @@ export async function extensionBridgeChecks(input: any) {
     assert.equal(
       controls.prompts.length,
       count + 1,
-      "root Guard mode overrides cached child YOLO",
+      "root Guard mode overrides auto-approve set on the child",
     );
     assert(!existsSync(denied));
     child = await create(parent.sessionId);
@@ -229,7 +223,7 @@ export async function extensionBridgeChecks(input: any) {
     assert.equal(
       controls.prompts.length,
       count + 1,
-      "cached intermediate YOLO cannot approve a grandchild",
+      "auto-approve set on an intermediate child cannot approve a grandchild",
     );
     assert(!existsSync(denied));
     controls.setDecision("approve");
@@ -242,7 +236,7 @@ export async function extensionBridgeChecks(input: any) {
     assert.equal(
       controls.prompts.length,
       count,
-      "root YOLO applies through a Guard-cached grandchild",
+      "root auto-approve applies through a grandchild",
     );
     await child.dispose();
     child = undefined;
@@ -333,6 +327,6 @@ export async function extensionBridgeChecks(input: any) {
     controls.setDecision("approve");
     await child?.dispose();
     await parent?.dispose();
-    config.save(initialConfig, { ui: { setStatus() {}, notify() {} } });
+    setMode(false);
   }
 }

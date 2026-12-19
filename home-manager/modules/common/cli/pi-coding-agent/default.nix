@@ -10,6 +10,7 @@
     "zentui.json"
     "hermes-memory-config.json"
     "pi-plan-mode.json"
+    "pi-blackhole/pi-blackhole-config.json"
     "extensions/pi-permission-system/config.json"
   ];
 in {

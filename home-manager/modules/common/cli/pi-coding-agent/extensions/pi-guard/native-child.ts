@@ -20,6 +20,7 @@ import {
 import { trackNestedLifetime } from "./nested-lifetime.ts";
 import {
   dynamicEventRegistrar,
+  serveHeadlessParent,
   type PermissionEventHandler,
 } from "./permission-api.ts";
 
@@ -38,24 +39,6 @@ export interface NativeBinding {
     event: string,
     handler: PermissionEventHandler,
   ) => PermissionEventHandler;
-}
-
-// Only permission-system sees a serving context. Other child extensions retain
-// their real headless context; local dialog fallbacks can never approve a call.
-function relayContext(ctx: ExtensionContext): ExtensionContext {
-  return {
-    ...ctx,
-    hasUI: true,
-    mode: "print",
-    ui: {
-      ...ctx.ui,
-      select: async () => undefined,
-      confirm: async () => false,
-      input: async () => undefined,
-      editor: async () => undefined,
-      custom: async () => undefined,
-    },
-  } as ExtensionContext;
 }
 
 export async function attachNativeChild(
@@ -163,7 +146,7 @@ export async function attachNativeChild(
         const denied = check(value, ctx);
         if (denied) return denied;
         if (!gates) return block("child permission gates are unavailable");
-        const result = await gates.toolCall(value, relayContext(ctx));
+        const result = await gates.toolCall(value, ctx);
         return check(value, ctx) ?? result;
       }
       if (event === "input") {
@@ -171,7 +154,7 @@ export async function attachNativeChild(
         // unavailable/stale skill inputs rather than permit unchecked expansion.
         if (!ctx || !gates || check(value, ctx)) return { action: "handled" };
         try {
-          const result = await gates.input(value, relayContext(ctx));
+          const result = await gates.input(value, ctx);
           return check(value, ctx) ? { action: "handled" } : result;
         } catch {
           return { action: "handled" };
@@ -182,12 +165,19 @@ export async function attachNativeChild(
       if (!ctx) throw new Error(`permission event ${event} has no context`);
       parentCheck();
       if (event === "session_start") initialized = true;
-      const result = await handler(value, relayContext(ctx));
+      const result = await handler(value, ctx);
       if (event === "session_start") {
-        gates = createBridgeGates(pi, binding.lease.sessionId);
-        binding.permissionService = getPermissionsService(
-          binding.lease.sessionId,
-        );
+        const lease = binding.lease;
+        const service = getPermissionsService(lease.sessionId);
+        serveHeadlessParent(service, ctx);
+        gates = createBridgeGates(pi, lease.sessionId, () => {
+          if (!binding.active || binding.lease !== lease ||
+              getPermissionsService(lease.sessionId) !== service)
+            throw new Error("Guard: child permission binding changed");
+          parentCheck();
+          assertLeaseLive(lease);
+        });
+        binding.permissionService = service;
         binding.permissionReady = true;
       }
       return result;

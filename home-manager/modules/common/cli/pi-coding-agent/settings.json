@@ -7,23 +7,23 @@
     "--ignore-scripts"
   ],
   "packages": [
-    "npm:@narumitw/pi-btw@0.61.1",
-    "npm:pi-hermes-memory@0.9.9",
+    "npm:@narumitw/pi-btw@0.68.0",
+    "npm:pi-hermes-memory@0.13.1",
     "npm:pi-reasonix@1.1.0",
-    "npm:pi-rewind-hook@1.8.7",
-    "npm:pi-web-access@0.35.0",
-    "npm:pi-provider-litellm@2.3.0",
-    "npm:@juicesharp/rpiv-ask-user-question@2.12.0",
-    "npm:@juicesharp/rpiv-todo@2.12.0",
-    "npm:pi-zentui@0.27.1",
-    "npm:@narumitw/pi-plan-mode@0.58.3",
-    "npm:@narumitw/pi-goal@0.54.8",
+    "npm:pi-rewind-hook@1.8.9",
+    "npm:pi-web-access@0.49.0",
+    "npm:@juicesharp/rpiv-ask-user-question@2.16.0",
+    "npm:@juicesharp/rpiv-todo@2.16.0",
+    "npm:pi-zentui@0.35.0",
+    "npm:@narumitw/pi-plan-mode@0.67.0",
+    "npm:@narumitw/pi-goal@0.55.12",
     {
-      "source": "npm:pi-subagents@0.74.0",
+      "source": "npm:pi-subagents@0.90.0",
       "extensions": []
     },
-    "npm:@gotgenes/pi-permission-system@36.2.1",
-    "npm:@narumitw/pi-usage@0.61.1"
+    "npm:@gotgenes/pi-permission-system@53.0.0",
+    "npm:@narumitw/pi-usage@0.71.4",
+    "npm:pi-blackhole@0.6.0"
   ],
   "rewind": {
     "retention": {
@@ -43,5 +43,5 @@
   },
   "theme": "dark",
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-5.6-luna"
+  "defaultModel": "gpt-6.2-sol"
 }

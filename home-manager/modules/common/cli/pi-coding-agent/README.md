@@ -32,6 +32,13 @@ Currently declared packages:
 - `@narumitw/pi-plan-mode`: Codex-like read-only `/plan` collaboration mode
 - `@narumitw/pi-goal`: autonomous single-objective `/goal` completion
 - `@narumitw/pi-usage`: account usage for Codex/Copilot/OpenRouter and `/fast`
+- `pi-blackhole`: deterministic compaction and session-history recall, with observational memory
+
+Blackhole's editable bootstrap config is `pi-blackhole/pi-blackhole-config.json`.
+The observer uses GPT-6 Luna with low thinking; reflection and pruning use medium.
+If the configured worker is unavailable, Blackhole does not fall back to the
+active session model. The custom compaction curve keeps the existing earlier
+thresholds for models with large context windows.
 
 `pi-guard` applies `@gotgenes/pi-permission-system` to native `pi-subagents`
 children, including foreground, background, resumed, and authorized nested
@@ -45,10 +52,8 @@ forwards human approval requests to its UI. Extension tools such as Hermes
 The permission policy allows read-only tools, asks before file mutations, shell
 commands, and access outside the working directory, and denies selected secret
 paths, recursive removal of root or home, and `sudo`. Zentui owns the editor,
-user-message styling, working line, and footer. The local permission-status extension keeps a colored
-`🔒 permissions` badge visible in Zentui's footer even when yolo mode is off;
-Zentui's built-in status integration otherwise receives no value from the
-permission package outside yolo mode. The memory display extension adds a
+user-message styling, working line, and footer. Permission-system shows its
+own status when session-scoped auto-approve is on. The memory display extension adds a
 TUI-only transcript card containing the exact memory content after successful
 memory writes, without adding that display-only copy to the model context.
 

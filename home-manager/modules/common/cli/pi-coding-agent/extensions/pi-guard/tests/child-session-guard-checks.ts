@@ -59,6 +59,10 @@ export async function childSessionGuardChecks(input: any) {
       ...extra,
     });
   };
+  await assert.rejects(
+    guarded.create({ ...plan("delegate").session, machine: { id: "fixture" } }),
+    /placement cannot use the local permission bridge/,
+  );
   // The wrapper must not narrow the upstream calling convention.
   const passthrough = createGuardedFactory({
     async create(launch: any) {
@@ -92,10 +96,9 @@ export async function childSessionGuardChecks(input: any) {
     );
     assert(session);
     const prepared = await session.extensionRunner.emitBeforeAgentStart(
-      "native-agent probe",
-      undefined,
-      session.systemPrompt,
+      { messageType: "user", prompt: "native-agent probe", images: undefined },
       {
+        forceSystemPrompt: session.systemPrompt,
         cwd: process.cwd(),
         selectedTools: session.agent.state.tools.map((tool: any) => tool.name),
         contextFiles: [],

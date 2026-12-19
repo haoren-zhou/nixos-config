@@ -1,0 +1,20 @@
+{
+  "model": {
+    "provider": "openai",
+    "id": "gpt-6-luna",
+    "thinking": "medium"
+  },
+  "observerModel": {
+    "provider": "openai",
+    "id": "gpt-6-luna",
+    "thinking": "low"
+  },
+  "compactAfterPresets": {
+    "default": [
+      { "window": 32768, "ratio": 0.9 },
+      { "window": 131072, "ratio": 0.8 },
+      { "window": 262144, "ratio": 0.7 },
+      { "window": 1048576, "ratio": 0.4 }
+    ]
+  }
+}

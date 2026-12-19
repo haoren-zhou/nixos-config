@@ -18,6 +18,7 @@ export interface ChildExtensionError {
 
 export interface ChildSessionLaunch {
   runtime: ChildRuntimeContract;
+  machine?: unknown;
   tools?: string[];
   extensionPaths: string[];
   ambientExtensions: boolean;
@@ -49,6 +50,7 @@ export interface ChildSession {
 export interface ChildSessionFactory {
   create(launch: ChildSessionLaunch): Promise<ChildSession>;
   dispose(): Promise<void>;
+  disposeForParent?(sessionFile: string): Promise<void>;
 }
 
 export interface ChildSessionFactoryModule {

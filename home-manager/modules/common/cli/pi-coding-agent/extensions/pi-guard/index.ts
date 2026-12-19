@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { dependencyPath } from "./dependencies.ts";
@@ -12,19 +13,27 @@ const { default: subagents } = await import(
 // Nico and its factory adapter from this entrypoint so they share one graph.
 export default function guardedSubagents(pi: ExtensionAPI): void {
   if (process.env.PI_SUBAGENT_CHILD === "1") return;
-  const entry = fileURLToPath(import.meta.url);
+  const entry = realpathSync(fileURLToPath(import.meta.url));
+  const owns = (path?: string) => {
+    if (!path) return false;
+    try {
+      return realpathSync(path) === entry;
+    } catch {
+      return false;
+    }
+  };
   const verify = () => {
     installChildSessionGuard();
     const tool = pi.getAllTools().find((tool) => tool.name === "subagent");
     if (
-      tool?.sourceInfo.path !== entry ||
+      !owns(tool?.sourceInfo.path) ||
       pi
         .getCommands()
         .some(
           (command) =>
             command.source === "extension" &&
             command.name.startsWith("subagents-") &&
-            command.sourceInfo.path !== entry,
+            !owns(command.sourceInfo.path),
         )
     ) {
       throw new Error(

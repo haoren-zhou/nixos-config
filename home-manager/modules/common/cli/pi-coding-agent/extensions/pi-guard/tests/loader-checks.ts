@@ -147,7 +147,8 @@ export default function (pi: sdk.ExtensionAPI) {
           }),
         );
         const upstream = dependencyPath("pi-subagents", ".");
-        const upstreamEntry = dependencyPath("pi-subagents", "index.ts");
+        const upstreamManifest = JSON.parse(readFileSync(join(upstream, "package.json"), "utf8"));
+        const upstreamEntry = join(upstream, upstreamManifest.pi.extensions[0]);
         let adapter = fileURLToPath(new URL("../index.ts", import.meta.url));
         if (symlinkDeployment) {
           // Home Manager creates per-file symlinks into immutable source.
@@ -382,6 +383,21 @@ export default function (pi: sdk.ExtensionAPI) {
           onError: (error: any) => errors.push(error),
           uiContext,
         });
+        if (yoloMode) {
+          const { getPermissionsService } = await import(dependencyPath(
+            "@gotgenes/pi-permission-system", "src/service.ts",
+          ));
+          const setAutoApprove = (session: any) => {
+            const approval = getPermissionsService(session.sessionId)
+              .session.authorizerSelection.deps.autoApproval;
+            approval.enable({ kind: "own" }, "command");
+            approval.enable({ kind: "forwarded" }, "command");
+          };
+          setAutoApprove(root);
+          bus.on("permissions:ready", ({ sessionId }: { sessionId: string }) => {
+            if (root?.sessionId === sessionId) setAutoApprove(root);
+          });
+        }
         if (separate) {
           assert(
             notices.some((message) =>

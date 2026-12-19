@@ -5,6 +5,7 @@ import type {
 
 interface ForwardingController {
   start(ctx: ExtensionContext): void;
+  deps: { servesWithoutUI(): boolean };
 }
 const headlessServers = new WeakSet<ForwardingController>();
 
@@ -17,12 +18,13 @@ export function serveHeadlessParent(
   const forwarding = (
     service as { session?: { forwarding?: ForwardingController } }
   )?.session?.forwarding;
-  if (typeof forwarding?.start !== "function")
+  if (
+    typeof forwarding?.start !== "function" ||
+    typeof forwarding.deps?.servesWithoutUI !== "function"
+  )
     throw new Error("Guard: headless parent forwarding is unavailable");
   if (!headlessServers.has(forwarding)) {
-    const start = forwarding.start.bind(forwarding);
-    forwarding.start = (value) =>
-      start(value.hasUI ? value : { ...value, hasUI: true });
+    forwarding.deps.servesWithoutUI = () => true;
     headlessServers.add(forwarding);
   }
   forwarding.start(ctx);

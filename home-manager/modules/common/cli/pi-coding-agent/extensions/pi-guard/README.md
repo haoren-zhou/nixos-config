@@ -1,6 +1,6 @@
 # Pi Guard
 
-Approval-forwarding bridge between pi-permission-system and Nico's native Pi subagents. It preserves stock tool selection, extension discovery, foreground/background execution, resumed sessions, and authorized nesting. The serving parent evaluates permission gates: ordinary allows and denials remain automatic; asks reach its human UI. The parent's current Guard/YOLO mode is authoritative, not a child's cached mode. Upstream packages and live policy stay unchanged.
+Approval-forwarding bridge between pi-permission-system and Nico's native Pi subagents. It preserves stock tool selection, extension discovery, foreground/background execution, resumed sessions, and authorized nesting. The serving parent evaluates forwarded permission gates: configured allows and denials remain automatic, and asks reach its human UI. Child denials still block execution. Only the root's session-scoped auto-approve settings apply to forwarded asks; enabling them on a child does not authorize its work. No upstream package patches are required.
 
 ## Requirements and installation
 
@@ -9,12 +9,12 @@ Install `pi-subagents` and `@gotgenes/pi-permission-system` through Pi. Put this
 Keep permission-system enabled. Disable the **standalone** Nico extension entrypoint in your agent settings, retaining its other package resources. For example, with the repository's current pin:
 
 ```json
-{ "source": "npm:pi-subagents@0.74.0", "extensions": [] }
+{ "source": "npm:pi-subagents@0.90.0", "extensions": [] }
 ```
 
 Do not also load Nico's entrypoint through project settings or `-e`. Pi Guard loads it through `index.ts` and rejects conflicting tool/command ownership.
 
-There are no Pi or plugin version allowlists. The current regression suite passes on Linux Pi 0.99.2 with pi-subagents 0.74.0 and permission-system 36.2.1. Earlier adapter revisions were tested on Pi 0.84.2 and 0.85.1 with pi-subagents 0.67.0 and permission-system 32.0.2; those are historical results, not validation of the current suite. These combinations are not runtime requirements. Changes to upstream internal APIs can still require adapter updates; run the tests after upgrades. Linux is required because process-identity checks use `/proc/<pid>/stat`.
+Validated on Linux with Pi 1.10.0, pi-subagents 0.90.0 and permission-system 53.0.0. There are no runtime version allowlists, but the bridge uses private upstream APIs and must be retested after upgrades. Linux is required for `/proc/<pid>/stat` process-identity checks.
 
 `dependencies.ts` locates installed plugins under `<getAgentDir()>/npm/node_modules/`. It follows the package's runtime export layout to resolve source `.ts` or compiled `.js` files consistently, then canonicalizes the complete entry file. It never falls back to a different layout for an individual missing file. Call-site dynamic imports use Pi's existing loader graph, including when the source lives behind Home Manager symlinks. You do not need a `node_modules` directory beside Guard. Missing modules fail to load; child-session creation also checks permission activation before returning a usable handle.
 
@@ -39,9 +39,9 @@ Keep the interactive root running. Root shutdown or generation replacement revok
 - For example, `memory_search` works when Hermes is loaded and the tool is permitted by the agent's selection. It is not automatically added to bundled agents' allowlists. Any permission-system tool-surface filtering is ordinary policy behavior, not a Guard-only inventory.
 - Guard reuses a discovered permission-system instance or installs one native-hook fallback when absent. It never layers duplicate permission gates. `denyExtensions` retains Nico's provider restrictions; the trusted native bridge still enforces permissions.
 - PowerShell, custom tools, MCP tools and SDK-nested `ctx.executeTool` calls use the same permission engine as the main agent. Guard adds no language parser or blanket safety guarantee beyond that engine.
-- External CLI/job internals, trusted extension code and direct host-process I/O outside Pi's tool middleware are outside this bridge, as they are outside main-agent tool permissions. This is not an OS sandbox or protection against malicious same-user code.
+- Native children in another pane or on another machine are rejected: this bridge requires local process and session identity. External CLI/job runners do not use native Pi tool middleware and are outside the bridge. Trusted extension code and direct host-process I/O are likewise outside it; this is not an OS sandbox.
 - Nico's tool/provider discovery and metadata stay unchanged; Guard adds only its native permission integration.
-- A headless parent can resolve recorded allows/denials and YOLO without a UI. Its normal headless authorizer denies an ask when no human confirmation is available; Guard does not fabricate approval.
+- A headless parent can resolve recorded allows/denials and explicitly enabled auto-approve scopes without a UI. Otherwise its normal headless authorizer denies an ask. Permission-system 53 no longer reads `yoloMode` from JSON; `/permission-system:auto-approve` controls the current session, and `pi --auto-approve` opts in at launch.
 - Existing jobs do not gain protection when you install Guard.
 
 ## Implementation
@@ -50,8 +50,8 @@ Keep the interactive root running. Root shutdown or generation replacement revok
 - `guard-root.ts` owns parent readiness and authority generations. It waits for the keyed permission-service publication, serializes root approval dialogs, and installs a deny-all capability ceiling if another dispatcher owns the session. For a headless parent, it enables recorded-policy inbox serving without changing the normal authorizer.
 - `child-session-guard.ts` wraps the native child-session factory. `runner.ts` installs the same wrapper in detached processes and their descendants. Loader-graph-specific ownership permits reloads without unguarding retained graphs. The factory checks child permission activation before exposing a handle.
 - `child-resources.ts` uses the stock SDK resource loader. After discovery it adapts the one permission instance (or installs a fallback), leaving tool definitions, providers, paths and other extension order untouched. Child authority starts before permission publication; Nico's prompt runtime retains priority.
-- `native-child.ts` binds child lifecycle and permission handlers. Local children use the keyed parent registry; detached children use filesystem approval forwarding. A permission-only headless relay context serves nested requests and denies local-dialog fallbacks. Other extensions retain the real headless context. Authority is rechecked after approval.
-- `bridge-gates.ts` reuses upstream gate producers, normalization, deny-first ordering, extractors, previews and authorizers. It delegates gate decisions to the serving parent, retaining genuine human session grants. Intermediate inboxes also relay, preventing cached local YOLO from approving grandchildren. Read-only service queries retain upstream semantics. This private composition seam is capability-checked; incompatible package changes fail activation.
+- `native-child.ts` binds child lifecycle and permission handlers. Local children use the keyed parent registry; detached children use filesystem approval forwarding. The child stays headless; only its inbox serving is enabled. Authority is rechecked after approval.
+- `bridge-gates.ts` reuses upstream gate producers, normalization, deny-first ordering, extractors, previews and authorizers. It forwards ordinary allows for the parent to check, preserving child denials and genuine human session grants. Intermediate inboxes relay too, and a child whose authorizer becomes local cannot approve a request. Advisory queries keep the unmodified resolver. Incompatible gate or relay APIs fail child activation.
 - `leases.ts` verifies session generations, process start times, ancestor chains, and serving status. Private directories, no-follow reads, exclusive creation, and generation-specific cleanup prevent a resumed session from evicting a live owner.
 - `nested-lifetime.ts` registers owned nested runs with Nico's background-work provider so its drain waits for descendants. It releases terminal runs only after observed process exit, including failed/cancelled runs; Nico owns task outcomes and retries.
 - `nico-contracts.ts` contains the narrow structural types for Nico's private factory seam. `permission-api.ts` isolates the event-overload casts required by the upstream permission adapter. `cleanup.ts` ensures one cleanup failure cannot skip later revocation steps.
@@ -96,7 +96,7 @@ The real-loader suite covers foreground/background direct and file-backed workfl
 
 `package-checks.mjs` checks plugin presence and entrypoint identity. Optional arguments compare source bytes and repository settings/filter wiring. It does not require particular installed versions.
 
-For live validation, enter Guard mode: approve `pwd`, deny a harmless `printf`, and confirm the existing `sudo *` rule blocks `sudo --version` without a prompt. Repeat across foreground, background, resume, and an authorized coordinator. Spawn approval and child-operation approval are separate. In YOLO, ordinary asks should skip prompts while explicit denials remain effective; inspect audit provenance rather than inferring auto-approval from command success. Automated checks do not replace this model/provider-specific test.
+For live validation, enter Guard mode: approve `pwd`, deny a harmless `printf`, and confirm the existing `sudo *` rule blocks `sudo --version` without a prompt. Repeat across foreground, background, resume, and an authorized coordinator. Spawn approval and child-operation approval are separate. With root auto-approve enabled, covered asks should skip prompts while explicit denials remain effective; inspect audit provenance rather than inferring auto-approval from command success. Automated checks do not replace this model/provider-specific test.
 
 ## Removal
 

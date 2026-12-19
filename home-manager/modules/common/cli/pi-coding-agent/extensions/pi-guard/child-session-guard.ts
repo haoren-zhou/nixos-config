@@ -37,6 +37,8 @@ export function createGuardedFactory(
   let runnerOwner: LeaseRef | undefined;
   return {
     async create(launch) {
+      if (launch.machine !== undefined)
+        throw denied("pane and remote placement cannot use the local permission bridge");
       const runtime = launch.runtime;
       if (
         !runtime.parentSessionId ||
@@ -132,6 +134,9 @@ export function createGuardedFactory(
       return child;
     },
     dispose: () => base.dispose(),
+    disposeForParent: async (sessionFile) => {
+      await base.disposeForParent?.(sessionFile);
+    },
   };
 }
 

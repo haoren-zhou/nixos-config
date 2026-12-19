@@ -14,7 +14,7 @@ source "$here/isolated-env.sh"
 scratch=$(mktemp -d /tmp/pi-guard-test.XXXXXX)
 mkdir -p "$scratch/agent/extensions/pi-permission-system" "$scratch/agent/npm" "$scratch/work"
 ln -s "${PI_GUARD_TEST_NODE_MODULES:-${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules}" "$scratch/agent/npm/node_modules"
-printf '%s\n' '{"yoloMode":false,"permission":{"*":"ask","read":"allow","bridge_allow":"allow","bridge_deny":"deny","path":{"*":"allow","*.env":"deny"},"bash":{"*":"ask","sudo *":"deny","true":"allow"}},"forwardingTimeoutMs":5000}' > "$scratch/agent/extensions/pi-permission-system/config.json"
+printf '%s\n' '{"permission":{"*":"ask","read":"allow","bridge_allow":"allow","bridge_deny":"deny","path":{"*":"allow","*.env":"deny"},"bash":{"*":"ask","sudo *":"deny","true":"allow"}},"forwardingTimeoutMs":5000}' > "$scratch/agent/extensions/pi-permission-system/config.json"
 printf '%s\n' '{"packages":[],"extensions":[],"enableInstallTelemetry":false,"defaultTools":["read","bash","powershell","edit","write"]}' > "$scratch/agent/settings.json"
 printf 'Test directory: %s\n' "$scratch"
 status=0

@@ -19,6 +19,9 @@ const { DEFAULT_RENDER_BUDGET } = await import(
 const { DEFAULT_DIALOG_KEYS } = await import(
   dependencyPath("@gotgenes/pi-permission-system", "src/config/dialog-keys.ts")
 );
+const { buildToolAskPayload } = await import(
+  dependencyPath("@gotgenes/pi-permission-system", "src/presentation/tool-ask-payload.ts")
+);
 import { installDialogQueue } from "../dialog-queue.ts";
 import { dialogQueueChecks } from "./dialog-queue-checks.ts";
 
@@ -40,25 +43,20 @@ export default function (pi: ExtensionAPI) {
             shown.push({ tui, component, done });
             return component;
           }, options)) as typeof ui.custom;
-        const payload = (value: string): any => ({
-          kind: "bash",
-          request: {
-            requester: {
-              agentName: "delegate",
-              forwarded: true,
-              sessionId: "fixture-child",
-            },
+        const payload = (command: string) => {
+          const payload = buildToolAskPayload({
+            check: { state: "ask", toolName: "bash", source: "bash", origin: "global", command, matchedPattern: "*" },
+            agentName: "delegate",
             surface: "bash",
-            toolName: "bash",
-            invokedToolName: null,
-            value,
-            matchedPattern: "*",
-            commandContext: null,
-            executedUnit: null,
-          },
-          evidence: [],
-          annotations: [],
-        });
+          });
+          return {
+            ...payload,
+            request: {
+              ...payload.request,
+              requester: { agentName: "delegate", forwarded: true, sessionId: "fixture-child" },
+            },
+          };
+        };
         const ask = (value: string) =>
           requestPermissionDecision(
             {

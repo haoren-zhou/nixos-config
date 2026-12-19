@@ -428,25 +428,21 @@ export default function smoke(pi: sdk.ExtensionAPI) {
             true,
             "headless asks deny like the main agent",
           );
-          const config = (getPermissionsService(headlessRoot.sessionId) as any)
-            .session.configStore;
-          const snapshot = { ...config.current() };
-          config.save(
-            { ...snapshot, yoloMode: true },
-            { ui: { setStatus() {}, notify() {} } },
-          );
+          const approval = (getPermissionsService(headlessRoot.sessionId) as any)
+            .session.authorizerSelection.deps.autoApproval;
+          approval.enable({ kind: "forwarded" }, "command");
           try {
             assert.equal(
               (await gate("bash", { command: "pwd" }))?.block,
               undefined,
-              "headless parent YOLO can auto-approve",
+              "headless parent can auto-approve forwarded asks",
             );
             assert.equal(
               (await gate("bash", { command: "sudo --version" }))?.block,
               true,
             );
           } finally {
-            config.save(snapshot, { ui: { setStatus() {}, notify() {} } });
+            approval.disable({ kind: "forwarded" });
           }
         } finally {
           await headlessChild?.dispose();
