@@ -58,36 +58,30 @@ in {
       spaces = {
         "1-default" = {
           name = "Default";
-          id = "eca7fae7-50ec-48af-9054-0ace348e215c";
           position = 1;
           icon = "🌐";
 
           pins."GitHub" = {
-            id = "68ed5ad4-ce07-4f92-aae8-e1856d41831b";
             url = "https://github.com";
             position = 101;
           };
           pins."NixOS Search" = {
-            id = "f34591d1-56bb-4f45-984b-5989bf531f6e";
             url = "https://search.nixos.org/packages";
             position = 102;
           };
         };
         "2-work" = {
           name = "Work";
-          id = "f56048ed-146c-4762-9e65-f3e702cc4897";
           position = 2;
           icon = "💼";
         };
         "3-personal" = {
           name = "Personal";
-          id = "08a23c24-2d54-4e0e-8cbb-423a9dd44bf1";
           position = 3;
           icon = "🏠";
         };
         "4-scratch" = {
           name = "Scratch";
-          id = "00ed0e5e-cd15-4818-aaa3-d0d49337ce8f";
           position = 4;
           icon = "📔";
         };
@@ -124,7 +118,6 @@ in {
             modifiers.alt = true;
           }
         ];
-      keyboardShortcutsVersion = 19;
 
       mods = [
         "e122b5d9-d385-4bf8-9971-e137809097d0" # No Top Sites

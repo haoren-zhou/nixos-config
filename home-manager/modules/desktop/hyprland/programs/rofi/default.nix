@@ -8,14 +8,14 @@ in {
   programs.rofi = {
     enable = true;
     package = pkgs.rofi;
-    terminal = lib.getExe pkgs.kitty;
-    font = "Inter 11";
     plugins = with pkgs; [
       rofi-emoji # https://github.com/Mange/rofi-emoji 🤯
       rofi-games # https://github.com/Rolv-Apneseth/rofi-games 🎮
     ];
     theme = "theme";
-    extraConfig = {
+    settings = {
+      terminal = lib.getExe pkgs.kitty;
+      font = "Inter 11";
       modi = "drun,run,filebrowser,window";
       show-icons = true;
       icon-theme = "Papirus-Dark";

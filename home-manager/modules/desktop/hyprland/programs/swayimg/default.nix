@@ -5,48 +5,64 @@
 }: let
   palette = import ../../palette.nix {inherit lib;};
   inherit (palette) colors;
+  argb = color: "0xff${lib.removePrefix "#" color}";
 in {
   programs.swayimg = {
     enable = true;
-    settings = {
-      viewer.window = "${colors.background}ff";
+    initLua = ''
+      local viewer = swayimg.viewer
+      local gallery = swayimg.gallery
 
-      gallery = {
-        window = "${colors.background}ff";
-        background = "${colors.surface}ff";
-        select = "${colors.surface-raised}ff";
-        border_color = "${colors.accent}ff";
-        border_width = 2;
-        pstore = "yes";
-      };
+      viewer.set_window_background(${argb colors.background})
 
-      list.all = "yes";
+      gallery.window_color = ${argb colors.background}
+      gallery.unselected_color = ${argb colors.surface}
+      gallery.selected_color = ${argb colors.surface-raised}
+      gallery.border_color = ${argb colors.accent}
+      gallery.border_size = 2
+      gallery.pstore = true
 
-      font = {
-        name = "JetBrainsMono Nerd Font";
-        size = 12;
-        color = "${colors.text}ff";
-      };
+      swayimg.imagelist.adjacent = true
 
-      "keys.viewer" = {
-        h = "step_left 10";
-        j = "step_down 10";
-        k = "step_up 10";
-        l = "step_right 10";
-        "Shift+k" = "zoom keep";
-      };
+      swayimg.text.font = "JetBrainsMono Nerd Font"
+      swayimg.text.size = 12
+      swayimg.text.color = ${argb colors.text}
 
-      "keys.gallery" = {
-        h = "step_left";
-        j = "step_down";
-        k = "step_up";
-        l = "step_right";
-        g = "first_file";
-        "Shift+g" = "last_file";
-        "Ctrl+u" = "page_up";
-        "Ctrl+d" = "page_down";
-      };
-    };
+      local function bind_pan(key, dx, dy)
+        viewer.on_key(key, function()
+          local pos = viewer.get_position()
+          local size = swayimg.get_window_size()
+          viewer.set_abs_position(
+            pos.x + dx * math.floor(size.width / 10),
+            pos.y + dy * math.floor(size.height / 10)
+          )
+        end)
+      end
+
+      bind_pan("h", 1, 0)
+      bind_pan("j", 0, -1)
+      bind_pan("k", 0, 1)
+      bind_pan("l", -1, 0)
+      viewer.on_key("Shift+k", function()
+        viewer.default_scale = "keep"
+        viewer.set_fix_scale("keep")
+      end)
+
+      local function bind_select(key, direction)
+        gallery.on_key(key, function()
+          gallery.select(direction)
+        end)
+      end
+
+      bind_select("h", "left")
+      bind_select("j", "down")
+      bind_select("k", "up")
+      bind_select("l", "right")
+      bind_select("g", "first")
+      bind_select("Shift+g", "last")
+      bind_select("Ctrl+u", "pgup")
+      bind_select("Ctrl+d", "pgdown")
+    '';
   };
 
   xdg.mimeApps.defaultApplicationPackages = [

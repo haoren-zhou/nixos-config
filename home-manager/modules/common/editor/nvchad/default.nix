@@ -5,7 +5,7 @@
   ...
 }: {
   imports = [
-    inputs.nix4nvchad.homeManagerModule
+    inputs.nix4nvchad.homeManagerModules.default
   ];
 
   programs.nvchad = {
@@ -24,7 +24,6 @@
         basedpyright
         marksman
         cmake-language-server
-        ocamlPackages.ocaml-lsp
         jdt-language-server
 
         # Formatters
@@ -43,8 +42,6 @@
         ghostscriptX
         imagemagick
         librsvg
-        # python313Packages.pylatexenc
-        # gdb
       ]
       ++ [pkgs-unstable.tree-sitter];
     hm-activation = true;
